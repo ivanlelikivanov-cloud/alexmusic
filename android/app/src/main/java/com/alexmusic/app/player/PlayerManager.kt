@@ -249,10 +249,13 @@ class PlayerManager(
                         player.currentMediaItem?.mediaId == track.id
                     if (!stillCurrent) return@withContext
                     val position = player.currentPosition
-                    val wasPlaying = player.isPlaying
+                    // isPlaying ложно во время буферизации/старта, из-за этого
+                    // подмена элемента на ходу «тихо» ставила трек на паузу.
+                    // playWhenReady отражает намерение пользователя.
+                    val shouldPlay = player.playWhenReady
                     player.replaceMediaItem(index, resolved.toMediaItem())
                     player.seekTo(index, position)
-                    if (wasPlaying) player.play()
+                    player.playWhenReady = shouldPlay
                     val queue = _state.value.queue.toMutableList()
                     if (index in queue.indices) {
                         queue[index] = resolved
@@ -333,7 +336,9 @@ class PlayerManager(
 
     fun togglePlayPause() {
         val player = exoPlayer ?: return
-        if (player.isPlaying) player.pause() else player.play()
+        // isPlaying = false и во время буферизации: тогда тап по «Паузе»
+        // вместо паузы запускал play() заново. playWhenReady — намерение.
+        if (player.playWhenReady) player.pause() else player.play()
     }
 
     fun seekTo(positionMs: Long) {
@@ -390,11 +395,26 @@ class PlayerManager(
     // --- Player.Listener callbacks ---
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        _state.value = _state.value.copy(isPlaying = isPlaying)
+        // isPlaying = false при каждой буферизации между треками (0.5–2 с).
+        // Если отдавать это в UI напрямую, кнопка «прыгает» пауза→плей и
+        // кажется, что плеер сам остановился. Для UI важно намерение.
+        syncPlaybackIntent()
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
         _state.value = _state.value.copy(isBuffering = playbackState == Player.STATE_BUFFERING)
+        syncPlaybackIntent()
+    }
+
+    /** UI-состояние «играет» = пользователь хочет играть, а не момент буферизации. */
+    private fun syncPlaybackIntent() {
+        val player = exoPlayer ?: return
+        val intendsToPlay = player.playWhenReady &&
+            player.playbackState != Player.STATE_ENDED &&
+            player.playbackState != Player.STATE_IDLE
+        if (_state.value.isPlaying != intendsToPlay) {
+            _state.value = _state.value.copy(isPlaying = intendsToPlay)
+        }
     }
 
     override fun onPositionDiscontinuity(reason: Int) {
@@ -526,12 +546,17 @@ class PlayerManager(
         if (!resolvingIds.add(item.id)) return
         val generation = queueGeneration
         scope.launch {
+            var shouldPlay = true
             try {
                 withContext(Dispatchers.Main) {
                     val player = exoPlayer ?: return@withContext
                     if (player.currentMediaItemIndex == index &&
                         player.currentMediaItem?.mediaId == item.id
                     ) {
+                        // Пауза нужна только чтобы не играть 30-секундный превью,
+                        // пока ищем полный поток. Намерение пользователя
+                        // запоминаем и возвращаем после подмены.
+                        shouldPlay = player.playWhenReady
                         player.pause()
                     }
                 }
@@ -549,9 +574,12 @@ class PlayerManager(
                             currentQueue[index] = resolved
                             _state.value = _state.value.copy(queue = currentQueue)
                         }
-                        player.play()
+                        player.playWhenReady = shouldPlay
                     } else {
-                        player.seekToNext()
+                        // Трек вообще не разворачивается — идём дальше, но
+                        // сохраняем намерение играть, иначе очередь «встанет».
+                        player.playWhenReady = shouldPlay
+                        if (player.hasNextMediaItem()) player.seekToNext()
                     }
                 }
             } finally {
