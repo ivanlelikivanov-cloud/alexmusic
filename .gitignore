@@ -31,3 +31,5 @@ __pycache__/
 
 # Keystore is intentionally committed (публичное приложение, подпись для автообновления)
 !android/alexmusic-release.jks
+# Токен только на чтение для GitHub API — тоже коммитим, иначе сборка не увидит приватный репо
+!android/update-token.txt

@@ -51,6 +51,12 @@ object UpdateManager {
                 .url(API)
                 .header("Accept", "application/vnd.github+json")
                 .header("User-Agent", "AlexMusic")
+                .apply {
+                    // Репозиторий приватный: без токена GitHub отдаёт 404.
+                    if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
+                        header("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+                    }
+                }
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return@withContext null
@@ -139,6 +145,13 @@ object UpdateManager {
                 fileName
             )
             .setMimeType("application/vnd.android.package-archive")
+            .addRequestHeader("User-Agent", "AlexMusic")
+            .apply {
+                // APK приватного релиза тоже отдаётся только с токеном.
+                if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
+                    addRequestHeader("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+                }
+            }
         val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         return dm.enqueue(request)
     }

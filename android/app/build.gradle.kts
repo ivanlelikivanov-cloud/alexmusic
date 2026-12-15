@@ -9,6 +9,10 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Токен только на чтение для GitHub API (приватный репозиторий).
+// Файл лежит в android/update-token.txt рядом с keystore.
+val updateToken = rootProject.file("update-token.txt").takeIf { it.exists() }?.readText()?.trim() ?: ""
+
 android {
     namespace = "com.alexmusic.app"
     compileSdk = 34
@@ -17,8 +21,8 @@ android {
         applicationId = "com.alexmusic.app"
         minSdk = 28
         targetSdk = 34
-        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 105
-        versionName = (findProperty("appVersionName") as String?) ?: "1.0.5"
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 106
+        versionName = (findProperty("appVersionName") as String?) ?: "1.0.6"
 
         testInstrumentationRunner = "com.alexmusic.app.HiltTestRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -27,6 +31,7 @@ android {
         buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${localProps("JAMENDO_CLIENT_ID", "")}\"")
         buildConfigField("String", "SOUNDCLOUD_CLIENT_ID", "\"${localProps("SOUNDCLOUD_CLIENT_ID", "")}\"")
         buildConfigField("String", "DEEZER_API_KEY", "\"${localProps("DEEZER_API_KEY", "")}\"")
+        buildConfigField("String", "UPDATE_TOKEN", "\"$updateToken\"")
     }
 
     signingConfigs {
