@@ -54,6 +54,18 @@
             </intent-filter>
         </service>
 
+        <!-- Onлайн-обновление: результат установки и перезапуск после обновления -->
+        <receiver
+            android:name=".update.InstallReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".update.UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Widevine / DRM: declare that we support secure playback via the system CDM. -->
         <meta-data
             android:name="com.google.android.exoplayer2.widevine" 

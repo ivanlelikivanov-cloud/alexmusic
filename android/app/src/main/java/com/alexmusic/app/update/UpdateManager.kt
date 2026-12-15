@@ -1,21 +1,29 @@
 package com.alexmusic.app.update
 
-import android.app.DownloadManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
 import com.alexmusic.app.BuildConfig
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 data class UpdateInfo(
@@ -25,55 +33,67 @@ data class UpdateInfo(
 )
 
 /**
- * Онлайн-обновление через GitHub Releases публичного репозитория.
- * Приложение само проверяет последний релиз, качает APK и ставит его поверх.
+ * Онлайн-обновление через GitHub Releases ПРИВАТНОГО репозитория.
+ *
+ * Схема (как в Кинолёхе):
+ *  - релиз читаем через api.github.com с токеном (вшит в BuildConfig.UPDATE_TOKEN);
+ *  - APK качаем по API-адресу ассета с Accept: application/octet-stream (для приватного
+ *    репо browser_download_url без заголовков отдаёт 404);
+ *  - ставим через PackageInstaller, своя подпись не меняется — ставится поверх.
  */
 object UpdateManager {
+    private const val TAG = "AlexMusicUpdate"
     private const val REPO = "ivanlelikivanov-cloud/alexmusic"
     private const val API = "https://api.github.com/repos/$REPO/releases/latest"
 
-    // DownloadManager отдаёт APK асинхронно, а приложение может быть
-    // пересоздано во время загрузки. id держим в SharedPreferences, иначе
-    // после перезапуска установка никогда не запускается.
-    private const val PREFS = "alexmusic_updates"
-    private const val KEY_DOWNLOAD_ID = "pending_download_id"
-
     private val client = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(60, TimeUnit.SECONDS)
+        .followRedirects(true)
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
+
+    /** Токен нужен только для api.github.com: хранилище файлов после редиректа его не принимает. */
+    private fun Request.Builder.authorized(): Request.Builder {
+        header("User-Agent", "AlexMusic")
+        if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
+            header("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+        }
+        return this
+    }
 
     suspend fun fetchLatest(): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url(API)
                 .header("Accept", "application/vnd.github+json")
-                .header("User-Agent", "AlexMusic")
-                .apply {
-                    // Репозиторий приватный: без токена GitHub отдаёт 404.
-                    if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
-                        header("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
-                    }
-                }
+                .authorized()
                 .build()
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return@withContext null
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "latest: HTTP ${response.code}")
+                    return@withContext null
+                }
                 val text = response.body?.string() ?: return@withContext null
                 val root = json.parseToJsonElement(text).jsonObject
                 val tag = root["tag_name"]?.jsonPrimitive?.content?.removePrefix("v")
                     ?: return@withContext null
                 val notes = root["body"]?.jsonPrimitive?.content.orEmpty()
                 val asset = root["assets"]?.jsonArray
-                    ?.mapNotNull { it.jsonObject }
-                    ?.firstOrNull { it["name"]?.jsonPrimitive?.content?.endsWith(".apk") == true }
-                val apkUrl = asset?.get("browser_download_url")?.jsonPrimitive?.content
+                    ?.mapNotNull { it as? JsonObject }
+                    ?.firstOrNull {
+                        it["name"]?.jsonPrimitive?.content?.endsWith(".apk", true) == true
+                    }
+                // Для приватного репозитория рабочий адрес — API-ассет.
+                val apkUrl = asset?.get("url")?.jsonPrimitive?.content
+                    ?: asset?.get("browser_download_url")?.jsonPrimitive?.content
                     ?: return@withContext null
                 if (!isNewer(tag, BuildConfig.VERSION_NAME)) return@withContext null
                 UpdateInfo(tag, apkUrl, notes.trim().take(600))
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.w(TAG, "latest failed: $e")
             null
         }
     }
@@ -95,7 +115,6 @@ object UpdateManager {
 
     // --- Разрешение «Установка из неизвестных источников» ---
 
-    /** Android 8+: без этого разрешения установка APK молча не запускается. */
     fun canInstall(context: Context): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.packageManager.canRequestPackageInstalls()
@@ -103,67 +122,184 @@ object UpdateManager {
             true
         }
 
-    /** Открываем экран «Установка неизвестных приложений» для нашего пакета. */
     fun openInstallPermissionSettings(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:${context.packageName}")
+                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }.onFailure {
+            Toast.makeText(
+                context,
+                "Разрешите установку приложений для AlexMusic",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 
-    // --- Персист id загрузки ---
+    // --- Загрузка ---
 
-    fun savePendingDownloadId(context: Context, id: Long) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putLong(KEY_DOWNLOAD_ID, id).apply()
-    }
-
-    fun pendingDownloadId(context: Context): Long =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getLong(KEY_DOWNLOAD_ID, -1L)
-
-    fun clearPendingDownloadId(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().remove(KEY_DOWNLOAD_ID).apply()
-    }
-
-    fun startDownload(context: Context, info: UpdateInfo): Long {
-        val fileName = "alexmusic-${info.version}.apk"
-        val request = DownloadManager.Request(Uri.parse(info.apkUrl))
-            .setTitle("AlexMusic ${info.version}")
-            .setDescription("Загрузка обновления")
-            .setNotificationVisibility(
-                DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
-            )
-            .setDestinationInExternalFilesDir(
-                context,
-                Environment.DIRECTORY_DOWNLOADS,
-                fileName
-            )
-            .setMimeType("application/vnd.android.package-archive")
-            .addRequestHeader("User-Agent", "AlexMusic")
-            .apply {
-                // APK приватного релиза тоже отдаётся только с токеном.
-                if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
-                    addRequestHeader("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+    /** Качает APK в cache/updates. @return файл или null при ошибке. */
+    suspend fun download(
+        context: Context,
+        info: UpdateInfo,
+        onProgress: (Float) -> Unit
+    ): File? = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "updates")
+        runCatching {
+            dir.mkdirs()
+            dir.listFiles()?.forEach { it.delete() }
+        }
+        val file = File(dir, "alexmusic-${info.version}.apk")
+        try {
+            val request = Request.Builder()
+                .url(info.apkUrl)
+                .header("Accept", "application/octet-stream")
+                .authorized()
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "apk: HTTP ${response.code} ${info.apkUrl}")
+                    return@withContext null
+                }
+                val body = response.body ?: return@withContext null
+                val total = body.contentLength()
+                body.byteStream().use { input ->
+                    file.outputStream().use { out ->
+                        val buf = ByteArray(128 * 1024)
+                        var done = 0L
+                        var last = 0L
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read < 0) break
+                            out.write(buf, 0, read)
+                            done += read
+                            if (total > 0 && done - last > 512 * 1024) {
+                                last = done
+                                onProgress((done.toFloat() / total).coerceIn(0f, 1f))
+                            }
+                        }
+                    }
                 }
             }
-        val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        return dm.enqueue(request)
+            if (file.length() < 1024) {
+                Log.w(TAG, "apk too small: ${file.length()}")
+                file.delete()
+                return@withContext null
+            }
+            onProgress(1f)
+            file
+        } catch (e: Exception) {
+            Log.w(TAG, "download failed: $e")
+            file.delete()
+            null
+        }
     }
 
-    /** @return true, если интент установщика удалось запустить. */
-    fun install(context: Context, downloadId: Long): Boolean {
-        val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val uri: Uri = dm.getUriForDownloadedFile(downloadId) ?: return false
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+    // --- Установка ---
+
+    private val pending = ConcurrentHashMap<Int, CompletableDeferred<Boolean>>()
+
+    suspend fun install(context: Context, apk: File): Boolean {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(
+            PackageInstaller.SessionParams.MODE_FULL_INSTALL
+        ).apply {
+            setAppPackageName(context.packageName)
+            setSize(apk.length())
+            // Android 12+: обновление без подтверждения, если ставили мы сами.
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
         }
-        return runCatching { context.startActivity(intent) }.isSuccess
+        val id = installer.createSession(params)
+        val result = CompletableDeferred<Boolean>()
+        pending[id] = result
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("base.apk", 0, apk.length()).use { out ->
+                    apk.inputStream().use { it.copyTo(out, 128 * 1024) }
+                    session.fsync(out)
+                }
+                val intent = Intent(context, InstallReceiver::class.java)
+                    .putExtra(InstallReceiver.EXTRA_SESSION, id)
+                val pi = PendingIntent.getBroadcast(
+                    context, id, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                )
+                session.commit(pi.intentSender)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "install: $e")
+            pending.remove(id)
+            return false
+        }
+        runCatching { apk.delete() }
+        // Ответ установщика может не прийти, если пользователь отменил подтверждение.
+        return withTimeoutOrNull(10 * 60_000L) { result.await() } ?: false.also { pending.remove(id) }
+    }
+
+    internal fun onInstallResult(sessionId: Int, ok: Boolean) {
+        pending.remove(sessionId)?.complete(ok)
+    }
+}
+
+/** Ответ PackageInstaller: просит подтверждение у пользователя или сообщает результат. */
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(EXTRA_SESSION, -1)
+        when (val status = intent.getIntExtra(
+            PackageInstaller.EXTRA_STATUS,
+            PackageInstaller.STATUS_FAILURE
+        )) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                val confirm = if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(Intent.EXTRA_INTENT)
+                }
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(confirm) }
+                        .onFailure { Log.w("AlexMusicUpdate", "confirm: ${it.message}") }
+                }
+            }
+            PackageInstaller.STATUS_SUCCESS -> UpdateManager.onInstallResult(id, true)
+            else -> {
+                val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+                Log.w("AlexMusicUpdate", "install failed: $status $msg")
+                val text = when {
+                    "INCOMPATIBLE" in msg.uppercase() ->
+                        "Подпись другая — удалите AlexMusic и установите снова"
+                    msg.isNotBlank() -> "Обновление не установлено: $msg"
+                    else -> "Обновление не установлено ($status)"
+                }
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+                UpdateManager.onInstallResult(id, false)
+            }
+        }
+    }
+
+    companion object {
+        const val EXTRA_SESSION = "session"
+    }
+}
+
+/** После самообновления процесс убивается — открываем AlexMusic заново. */
+class UpdatedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        try {
+            context.startActivity(
+                Intent(context, com.alexmusic.app.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e: Exception) {
+            Log.w("AlexMusicUpdate", "relaunch failed: $e")
+        }
     }
 }
