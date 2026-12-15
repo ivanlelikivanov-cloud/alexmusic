@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modern beamed eighth notes — centred in 108×108 adaptive-icon viewport (safe zone 72×72). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle glow ring -->
+    <path
+        android:fillColor="#1ED760"
+        android:fillAlpha="0.07"
+        android:pathData="M54,16 A38,38 0 1,1 53.99,16 Z" />
+
+    <!-- Left note head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,66 C32,61.86 36.47,58.5 42,58.5 C47.53,58.5 52,61.86 52,66 C52,70.14 47.53,73.5 42,73.5 C36.47,73.5 32,70.14 32,66 Z" />
+
+    <!-- Left stem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,38 L52,38 L52,66 L48,66 Z" />
+
+    <!-- Right note head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,62 C56,57.86 60.47,54.5 66,54.5 C71.53,54.5 76,57.86 76,62 C76,66.14 71.53,69.5 66,69.5 C60.47,69.5 56,66.14 56,62 Z" />
+
+    <!-- Right stem -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M72,34 L76,34 L76,62 L72,62 Z" />
+
+    <!-- Beam (green accent) -->
+    <path
+        android:fillColor="#1ED760"
+        android:pathData="M48,38 L76,34 L76,41 L48,45 Z" />
+
+</vector>

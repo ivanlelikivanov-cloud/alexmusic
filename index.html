@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>АлексМьюзик</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f0a04b'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-family='Arial' font-size='22' font-weight='700' fill='%232a1604'%3EАМ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="mark">АМ</span>
+        <div>
+          <strong>АлексМьюзик</strong>
+          <p>файлы и живые эфиры</p>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-btn active" type="button" data-nav="home">Главная</button>
+        <button class="nav-btn" type="button" data-nav="library">Моя музыка</button>
+        <button class="nav-btn" type="button" data-nav="radio">Радио мира</button>
+        <button class="nav-btn" type="button" data-nav="archive">Свободная музыка</button>
+        <button class="nav-btn" type="button" data-nav="yandex">Яндекс Музыка</button>
+        <button class="nav-btn" type="button" data-nav="vk">ВКонтакте</button>
+        <button class="nav-btn" type="button" data-nav="yt">YouTube Music</button>
+        <button class="nav-btn" type="button" data-nav="spotify">Spotify</button>
+        <button class="nav-btn" type="button" data-nav="favorites">Избранное</button>
+      </nav>
+      <p class="side-note">Свои файлы остаются на компьютере. Радиостанции играют со своих серверов. Яндекс Музыка и ВКонтакте — без входа и подписок.</p>
+    </aside>
+    <main>
+      <header class="topbar">
+        <label class="search">
+          <span class="search-ico" aria-hidden="true">⌕</span>
+          <input id="q" type="search" placeholder="Поиск: станция, исполнитель, альбом" autocomplete="off">
+        </label>
+        <button class="btn ghost" type="button" data-pick="dir">Папка</button>
+        <button class="btn primary" type="button" data-pick="files">Добавить музыку</button>
+      </header>
+      <div id="file-banner" class="banner" hidden>
+        Страница открыта как файл. Свои треки и встроенные станции играют. Чтобы искать станции мира и свободные записи, запустите start.bat.
+      </div>
+      <div id="view"></div>
+    </main>
+  </div>
+
+  <footer class="player">
+    <div class="now">
+      <div id="np-cover"></div>
+      <div class="np-copy">
+        <div class="np-title" id="np-title">Выберите музыку</div>
+        <div class="np-artist" id="np-artist">Файлы, радио мира и свободные записи</div>
+      </div>
+      <button id="fav" class="icon-btn heart" type="button" aria-label="В избранное" disabled>♡</button>
+    </div>
+    <div class="transport">
+      <div class="buttons">
+        <button id="shuffle" class="icon-btn" type="button" aria-label="Перемешать">⇄</button>
+        <button id="prev" class="icon-btn" type="button" aria-label="Предыдущий">⏮</button>
+        <button id="play" type="button" aria-label="Слушать">▶</button>
+        <button id="next" class="icon-btn" type="button" aria-label="Следующий">⏭</button>
+        <button id="repeat" class="icon-btn" type="button" aria-label="Повтор выключен" data-mode="off">↻</button>
+      </div>
+      <div class="seek">
+        <span id="cur">0:00</span>
+        <div id="bar" role="slider" aria-label="Позиция" tabindex="0"><div id="bar-fill"></div></div>
+        <span id="dur">0:00</span>
+      </div>
+    </div>
+    <div class="extras">
+      <div class="vu" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+      <input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Громкость">
+      <button id="queue-btn" class="btn ghost" type="button">Очередь</button>
+    </div>
+  </footer>
+
+  <aside id="queue" class="queue" hidden>
+    <div class="queue-head">
+      <strong>Очередь</strong>
+      <button id="queue-close" class="icon-btn" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div id="queue-list"></div>
+  </aside>
+
+  <div id="toast" class="toast" role="status"></div>
+  <div id="drop" class="drop" hidden>Отпустите файлы, чтобы добавить их в библиотеку</div>
+  <input id="file-input" type="file" accept="audio/*,.mp3,.flac,.wav,.ogg,.oga,.m4a,.aac,.opus" multiple hidden>
+  <input id="dir-input" type="file" webkitdirectory multiple hidden>
+  <audio id="audio" preload="none"></audio>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

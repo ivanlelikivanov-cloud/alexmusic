@@ -1,0 +1,22 @@
+# ============================================================================
+# AlexMusic — local.properties template
+#
+# 1. Copy this file to  local.properties  (same directory).
+# 2. Fill in your free API keys below.
+# 3. local.properties is gitignored — never commit it.
+#
+# All keys are optional. Adapters without a key simply report isEnabled()=false
+# and are skipped during multi-search.
+# ============================================================================
+
+# --- Android SDK (usually auto-detected by Android Studio) ---
+# sdk.dir=C\:\\Users\\YourName\\AppData\\Local\\Android\\Sdk
+
+# --- Jamendo (free: https://developer.jamendo.com) ---
+JAMENDO_CLIENT_ID=
+
+# --- SoundCloud (free: https://developers.soundcloud.com) ---
+SOUNDCLOUD_CLIENT_ID=
+
+# --- Deezer (free: https://developers.deezer.com) ---
+DEEZER_API_KEY=

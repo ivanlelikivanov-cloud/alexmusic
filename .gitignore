@@ -1,0 +1,33 @@
+# Android build output
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+android/captures/
+*.iml
+.idea/
+
+# Generated APKs (публикуются в релизах GitHub, в репо не нужны)
+*.apk
+*.aab
+*.ap_
+
+# Logs and probe dumps
+logcat*.txt
+*.log
+build_*.txt
+ui*.xml
+ms*.txt
+mq*.txt
+mr*.txt
+mz*.txt
+my*.txt
+rq1.txt
+
+# Python
+__pycache__/
+*.pyc
+
+# Keystore is intentionally committed (публичное приложение, подпись для автообновления)
+!android/alexmusic-release.jks

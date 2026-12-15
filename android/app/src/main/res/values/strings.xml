@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">АлексМьюзик</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_search">Поиск</string>
+    <string name="nav_library">Медиатека</string>
+    <string name="nav_radio">Радио</string>
+    <string name="nav_settings">Настройки</string>
+
+    <!-- Search -->
+    <string name="search_hint">Поиск: трек, исполнитель, альбом</string>
+    <string name="searching">Идёт поиск…</string>
+    <string name="no_results">Ничего не найдено</string>
+
+    <!-- Home -->
+    <string name="greeting_morning">Доброе утро</string>
+    <string name="greeting_day">Добрый день</string>
+    <string name="greeting_evening">Добрый вечер</string>
+    <string name="trending">Сейчас популярно</string>
+    <string name="loading">Загрузка…</string>
+
+    <!-- Player -->
+    <string name="play">Слушать</string>
+    <string name="pause">Пауза</string>
+    <string name="next">Следующий</string>
+    <string name="previous">Предыдущий</string>
+    <string name="shuffle">Перемешать</string>
+    <string name="repeat_off">Повтор выкл.</string>
+    <string name="repeat_all">Повтор все</string>
+    <string name="repeat_one">Повтор один</string>
+    <string name="queue">Очередь</string>
+    <string name="sleep_timer">Таймер сна</string>
+    <string name="equalizer">Эквалайзер</string>
+
+    <!-- Library -->
+    <string name="favorites">Избранное</string>
+    <string name="history">История</string>
+    <string name="playlists">Плейлисты</string>
+    <string name="create_playlist">Создать плейлист</string>
+    <string name="playlist_name">Название плейлиста</string>
+
+    <!-- Radio -->
+    <string name="live">LIVE</string>
+    <string name="station">Станция</string>
+    <string name="top_stations">Популярные станции</string>
+
+    <!-- Settings -->
+    <string name="sources">Источники</string>
+    <string name="network_diagnostics">Диагностика сети</string>
+    <string name="run_diagnostics">Запустить диагностику</string>
+    <string name="diagnostics_running">Выполняется диагностика…</string>
+    <string name="proxy">Прокси-сервер</string>
+    <string name="about">О приложении</string>
+
+    <!-- Actions -->
+    <string name="add_to_queue">В очередь</string>
+    <string name="add_to_favorites">В избранное</string>
+    <string name="remove_from_favorites">Убрать из избранного</string>
+    <string name="add_to_playlist">В плейлист</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Что-то пошло не так</string>
+    <string name="error_network">Ошибка сети</string>
+    <string name="error_drm">DRM-защита</string>
+    <string name="error_unavailable">Источник недоступен</string>
+    <string name="try_alternative">Попробовать альтернативу</string>
+</resources>
