@@ -43,6 +43,17 @@ class YandexMusicAdapter @Inject constructor(
             .build()
     }
 
+    // Быстрый клиент для прямых запросов к api.music.yandex.net: общий ждёт
+    // коннект 20 с, из-за чего Яндекс-трек мог «висеть» вместо быстрого
+    // перехода на подбор полного потока.
+    private val apiClient by lazy {
+        client.newBuilder()
+            .connectTimeout(3000, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .readTimeout(6000, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .callTimeout(8000, java.util.concurrent.TimeUnit.MILLISECONDS)
+            .build()
+    }
+
     private data class StreamInfo(val url: String, val preview: Boolean)
 
     // Прямой путь первым: приложение работает без ПК. Прокси — только запас.
@@ -140,7 +151,7 @@ class YandexMusicAdapter @Inject constructor(
                 .header("Referer", "https://music.yandex.ru/")
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return emptyList()
                 val text = response.body?.string() ?: return emptyList()
                 if (text.trimStart().startsWith("<")) return emptyList()
@@ -160,7 +171,7 @@ class YandexMusicAdapter @Inject constructor(
                 .header("Referer", "https://music.yandex.ru/")
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return emptyList()
                 val text = response.body?.string() ?: return emptyList()
                 if (text.trimStart().startsWith("<")) return emptyList()
@@ -192,11 +203,15 @@ class YandexMusicAdapter @Inject constructor(
                 Log.d(TAG, "yandex $trackId preview-only анонимно, пробуем прокси")
             }
 
-            // 2. Подписанный путь — на случай, если анонимный не дал ссылку.
-            val direct = directTrackStream(trackId)
-            if (direct != null && !direct.preview && direct.url.isNotBlank()) {
-                val mediaUrl = resolveDownloadInfo(direct.url)
-                if (!mediaUrl.isNullOrBlank()) return@withContext mediaUrl
+            // 2. Подписанный download-info стабильно отвечает 406 (секрет
+            //    сменился), поэтому пробуем его лишь когда анонимный вообще
+            //    не ответил, и не тормозим путь к прокси/альтернативе.
+            if (anonymous == null) {
+                val direct = directTrackStream(trackId)
+                if (direct != null && !direct.preview && direct.url.isNotBlank()) {
+                    val mediaUrl = resolveDownloadInfo(direct.url)
+                    if (!mediaUrl.isNullOrBlank()) return@withContext mediaUrl
+                }
             }
 
             // 2. Прокси — запас (быстрый клиент: падает за ~1 с, если ПК выключен).
@@ -246,7 +261,7 @@ class YandexMusicAdapter @Inject constructor(
                 .header("User-Agent", userAgent)
                 .header("Referer", "https://music.yandex.ru/")
                 .build()
-            client.newCall(request).execute().use { response ->
+            apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 val text = response.body?.string() ?: return null
                 if (text.trimStart().startsWith("<")) return null
@@ -284,7 +299,7 @@ class YandexMusicAdapter @Inject constructor(
                 .header("Referer", "https://music.yandex.ru/")
                 .build()
 
-            client.newCall(request).execute().use { response ->
+            apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 val text = response.body?.string() ?: return null
                 if (text.trimStart().startsWith("<")) return null
@@ -315,7 +330,7 @@ class YandexMusicAdapter @Inject constructor(
                 .url(infoUrl)
                 .header("User-Agent", userAgent)
                 .build()
-            val xml = client.newCall(request).execute().use { response ->
+            val xml = apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) return null
                 response.body?.string() ?: return null
             }

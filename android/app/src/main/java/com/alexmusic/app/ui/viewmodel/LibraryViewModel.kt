@@ -52,7 +52,9 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             favoriteDao.getAll().collectLatest { entities ->
                 _state.value = _state.value.copy(
-                    favorites = entities.map { it.toTrack() }
+                    // distinctBy: одна и та же строка в списке не должна давать
+                    // два одинаковых ключа в LazyColumn (иначе краш).
+                    favorites = entities.map { it.toTrack() }.distinctBy { it.id }
                 )
             }
         }
@@ -62,7 +64,10 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             historyDao.getRecent(100).collectLatest { entities ->
                 _state.value = _state.value.copy(
-                    history = entities.map { it.toTrack() }
+                    // История хранит каждое прослушивание отдельной строкой,
+                    // поэтому один трек может прийти несколько раз. LazyColumn
+                    // падал с «Key ... was already used» — оставляем последний.
+                    history = entities.map { it.toTrack() }.distinctBy { it.id }
                 )
             }
         }

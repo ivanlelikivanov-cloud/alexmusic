@@ -55,6 +55,7 @@ fun MainScaffold(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val isPlayerRoute = currentRoute?.startsWith("player") == true
 
     Scaffold(
         modifier = modifier,
@@ -62,7 +63,9 @@ fun MainScaffold(
         bottomBar = {
             Column {
                 // Mini player – floating card with horizontal margin
-                if (playerState.currentTrack != null) {
+                // На экране плеера не показываем: там те же данные и управление,
+                // а лишняя полоса внизу съедала место у обложки и кнопки Play.
+                if (playerState.currentTrack != null && !isPlayerRoute) {
                     MiniPlayerBar(
                         state = playerState,
                         onPlayPause = { playerViewModel.togglePlayPause() },

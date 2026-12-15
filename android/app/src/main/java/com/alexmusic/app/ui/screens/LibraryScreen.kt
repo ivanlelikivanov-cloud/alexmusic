@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -90,7 +91,10 @@ fun LibraryScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
-                        items(state.favorites, key = { it.id }) { track ->
+                        itemsIndexed(
+                            state.favorites,
+                            key = { index, track -> "fav_${track.id}_$index" }
+                        ) { _, track ->
                             TrackListItem(
                                 track = track,
                                 onPlay = { onTrackClick(track, state.favorites) },
@@ -110,7 +114,10 @@ fun LibraryScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(vertical = 8.dp)
                     ) {
-                        items(state.history, key = { it.id }) { track ->
+                        itemsIndexed(
+                            state.history,
+                            key = { index, track -> "hist_${track.id}_$index" }
+                        ) { _, track ->
                             TrackListItem(
                                 track = track,
                                 onPlay = { onTrackClick(track, state.history) },

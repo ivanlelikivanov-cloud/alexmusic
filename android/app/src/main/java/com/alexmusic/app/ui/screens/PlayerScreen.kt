@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -114,15 +115,19 @@ fun PlayerScreen(
                 }
             }
         } else {
-            // Cover art — large, centered, rounded
+            // Cover art — large, centered, rounded.
+            // weight(1f): обложка сама ужимается под экран, поэтому имя трека,
+            // seek bar и большая кнопка Play всегда помещаются и не уезжают
+            // за нижний край.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .weight(1f)
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
                         .aspectRatio(1f)
                         .clip(RoundedCornerShape(20.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
@@ -154,8 +159,8 @@ fun PlayerScreen(
             ) {
                 Text(
                     track.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    maxLines = 2,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -315,8 +320,6 @@ fun PlayerScreen(
                     Text("Очередь (${state.queue.size})")
                 }
             }
-
-            Spacer(Modifier.weight(1f))
         }
     }
 
@@ -343,7 +346,10 @@ fun PlayerScreen(
                             )
                         }
                     } else {
-                        items(state.queue, key = { it.id }) { qTrack ->
+                        itemsIndexed(
+                            state.queue,
+                            key = { index, qTrack -> "q_${qTrack.id}_$index" }
+                        ) { _, qTrack ->
                             TrackListItem(
                                 track = qTrack,
                                 onPlay = { playerViewModel.play(qTrack, state.queue) },

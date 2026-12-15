@@ -140,6 +140,13 @@ class PlayerManager(
         mediaSession = MediaSession.Builder(context, player)
             .setSessionActivity(sessionActivity)
             .build()
+
+        // Поднимаем MediaSessionService: он держит foreground-уведомление
+        // (шторка/локскрин) с кнопками play/pause/next/prev. Без старта
+        // сервиса MediaSession сама уведомление не показывает.
+        runCatching {
+            context.startService(Intent(context, AlexMusicMediaService::class.java))
+        }
     }
 
     fun release() {
@@ -426,12 +433,28 @@ class PlayerManager(
                     val player = exoPlayer ?: return@launch
                     val replacement = (alternative ?: failed).copy(streamUrl = url)
                     withContext(Dispatchers.Main) {
-                        player.setMediaItem(replacement.toMediaItem())
-                        player.prepare()
-                        player.play()
+                        // Меняем только текущий элемент очереди, а не весь плейлист:
+                        // иначе после ошибки терялись все следующие треки и
+                        // автопереход переставал работать.
+                        val index = player.currentMediaItemIndex
+                        if (index in 0 until player.mediaItemCount) {
+                            player.replaceMediaItem(index, replacement.toMediaItem())
+                            player.prepare()
+                            player.play()
+                        } else {
+                            player.setMediaItem(replacement.toMediaItem())
+                            player.prepare()
+                            player.play()
+                        }
+                    }
+                    val queueNow = _state.value.queue.toMutableList()
+                    val qIndex = queueNow.indexOfFirst { it.id == failed.id }
+                    if (qIndex in queueNow.indices) {
+                        queueNow[qIndex] = replacement
                     }
                     _state.value = _state.value.copy(
                         currentTrack = replacement,
+                        queue = queueNow,
                         error = null
                     )
                 } else {

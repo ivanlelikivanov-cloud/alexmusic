@@ -192,7 +192,7 @@ class TrackRepositoryImpl @Inject constructor(
 
         val adapter = enabledAdapters.firstOrNull { it.source == track.source }
         val direct = try {
-            withTimeoutOrNull(12_000) { adapter?.resolveStream(track) }
+            withTimeoutOrNull(9_000) { adapter?.resolveStream(track) }
         } catch (_: Exception) {
             null
         }
