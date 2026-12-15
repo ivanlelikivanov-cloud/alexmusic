@@ -17,8 +17,8 @@ android {
         applicationId = "com.alexmusic.app"
         minSdk = 28
         targetSdk = 34
-        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 1
-        versionName = (findProperty("appVersionName") as String?) ?: "1.0.0"
+        versionCode = (findProperty("appVersionCode") as String?)?.toIntOrNull() ?: 103
+        versionName = (findProperty("appVersionName") as String?) ?: "1.0.3"
 
         testInstrumentationRunner = "com.alexmusic.app.HiltTestRunner"
         vectorDrawables { useSupportLibrary = true }
