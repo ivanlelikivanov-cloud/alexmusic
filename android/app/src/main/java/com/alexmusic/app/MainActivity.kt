@@ -28,8 +28,18 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
     private val updateInfo = mutableStateOf<UpdateInfo?>(null)
-    private var pendingDownloadId = -1L
     private var updateReceiver: BroadcastReceiver? = null
+
+    // Обновление, ожидающее разрешения «Установка из неизвестных источников»:
+    // после возврата из настроек сразу начинаем загрузку.
+    private val pendingInstallInfo = mutableStateOf<UpdateInfo?>(null)
+
+    // id загрузки, который ждём для установки после выдачи разрешения.
+    private var blockedDownloadId = -1L
+
+    // Версию, которую пользователь отклонил кнопкой «Позже», не показываем
+    // повторно до следующего запуска.
+    private var dismissedVersion: String? = null
 
     // Разрешение на уведомление (Android 13+): без него не будет плашки
     // плеера в шторке/локскрине с кнопками переключения треков.
@@ -48,21 +58,66 @@ class MainActivity : ComponentActivity() {
                 updateInfo.value?.let { info ->
                     UpdateDialog(
                         info = info,
-                        onInstall = {
-                            pendingDownloadId = UpdateManager.startDownload(this, info)
+                        onInstall = { beginInstall(info) },
+                        onDismiss = {
+                            dismissedVersion = info.version
                             updateInfo.value = null
-                        },
-                        onDismiss = { updateInfo.value = null }
+                        }
                     )
                 }
             }
         }
 
         // Проверка обновлений на GitHub — в фоне, не блокирует запуск.
-        lifecycleScope.launch {
-            val latest = UpdateManager.fetchLatest()
-            if (latest != null) updateInfo.value = latest
+        checkForUpdate()
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        // Пользователь вернулся из настроек «Установка неизвестных приложений».
+        val pending = pendingInstallInfo.value
+        if (pending != null && UpdateManager.canInstall(this)) {
+            pendingInstallInfo.value = null
+            downloadAndInstall(pending)
+        } else if (blockedDownloadId != -1L && UpdateManager.canInstall(this)) {
+            // APK уже скачан, не хватало только разрешения — ставим.
+            val id = blockedDownloadId
+            blockedDownloadId = -1L
+            UpdateManager.install(this, id)
         }
+
+        // Проверяем и при возврате в приложение: кто не закрывает приложение,
+        // иначе о новой версии не узнает.
+        checkForUpdate()
+    }
+
+    private fun checkForUpdate() {
+        if (updateInfo.value != null) return
+        lifecycleScope.launch {
+            val latest = UpdateManager.fetchLatest() ?: return@launch
+            if (dismissedVersion == latest.version) return@launch
+            updateInfo.value = latest
+        }
+    }
+
+    /** Пользователь нажал «Обновить»: сначала проверяем право на установку. */
+    private fun beginInstall(info: UpdateInfo) {
+        if (!UpdateManager.canInstall(this)) {
+            // Без разрешения скачивание бесполезно — установщик просто не
+            // откроется. Просим разрешить источник, затем качаем сами.
+            pendingInstallInfo.value = info
+            updateInfo.value = null
+            UpdateManager.openInstallPermissionSettings(this)
+            return
+        }
+        downloadAndInstall(info)
+    }
+
+    private fun downloadAndInstall(info: UpdateInfo) {
+        val id = UpdateManager.startDownload(this, info)
+        UpdateManager.savePendingDownloadId(this, id)
+        updateInfo.value = null
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -79,9 +134,18 @@ class MainActivity : ComponentActivity() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
                 val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
-                if (id != -1L && id == pendingDownloadId) {
-                    UpdateManager.install(this@MainActivity, id)
+                val expected = UpdateManager.pendingDownloadId(this@MainActivity)
+                if (id == -1L || id != expected) return
+
+                if (!UpdateManager.canInstall(this@MainActivity)) {
+                    // Разрешения нет — сохраняем id и открываем настройки,
+                    // установка доделается в onResume после возврата.
+                    blockedDownloadId = id
+                    UpdateManager.openInstallPermissionSettings(this@MainActivity)
+                    return
                 }
+                UpdateManager.clearPendingDownloadId(this@MainActivity)
+                UpdateManager.install(this@MainActivity, id)
             }
         }
         updateReceiver = receiver
