@@ -1,0 +1,821 @@
+﻿Compiled from "MediaSessionService.java"
+public abstract class androidx.media3.session.MediaSessionService extends android.app.Service {
+  public static final java.lang.String SERVICE_INTERFACE;
+
+  private static final java.lang.String TAG;
+
+  private final java.lang.Object lock;
+
+  private final android.os.Handler mainHandler;
+
+  private final java.util.Map<java.lang.String, androidx.media3.session.MediaSession> sessions;
+
+  private androidx.media3.session.MediaSessionService$MediaSessionServiceStub stub;
+
+  private androidx.media3.session.MediaNotificationManager mediaNotificationManager;
+
+  private androidx.media3.session.MediaNotification$Provider mediaNotificationProvider;
+
+  private androidx.media3.session.DefaultActionFactory actionFactory;
+
+  private androidx.media3.session.MediaSessionService$Listener listener;
+
+  private boolean defaultMethodCalled;
+
+  public androidx.media3.session.MediaSessionService();
+    Code:
+       0: aload_0
+       1: invokespecial #7                  // Method android/app/Service."<init>":()V
+       4: aload_0
+       5: new           #13                 // class java/lang/Object
+       8: dup
+       9: invokespecial #15                 // Method java/lang/Object."<init>":()V
+      12: putfield      #16                 // Field lock:Ljava/lang/Object;
+      15: aload_0
+      16: new           #20                 // class android/os/Handler
+      19: dup
+      20: invokestatic  #22                 // Method android/os/Looper.getMainLooper:()Landroid/os/Looper;
+      23: invokespecial #28                 // Method android/os/Handler."<init>":(Landroid/os/Looper;)V
+      26: putfield      #31                 // Field mainHandler:Landroid/os/Handler;
+      29: aload_0
+      30: new           #35                 // class androidx/collection/ArrayMap
+      33: dup
+      34: invokespecial #37                 // Method androidx/collection/ArrayMap."<init>":()V
+      37: putfield      #38                 // Field sessions:Ljava/util/Map;
+      40: aload_0
+      41: iconst_0
+      42: putfield      #42                 // Field defaultMethodCalled:Z
+      45: return
+
+  public void onCreate();
+    Code:
+       0: aload_0
+       1: invokespecial #46                 // Method android/app/Service.onCreate:()V
+       4: aload_0
+       5: getfield      #16                 // Field lock:Ljava/lang/Object;
+       8: dup
+       9: astore_1
+      10: monitorenter
+      11: aload_0
+      12: new           #49                 // class androidx/media3/session/MediaSessionService$MediaSessionServiceStub
+      15: dup
+      16: aload_0
+      17: invokespecial #51                 // Method androidx/media3/session/MediaSessionService$MediaSessionServiceStub."<init>":(Landroidx/media3/session/MediaSessionService;)V
+      20: putfield      #54                 // Field stub:Landroidx/media3/session/MediaSessionService$MediaSessionServiceStub;
+      23: aload_1
+      24: monitorexit
+      25: goto          33
+      28: astore_2
+      29: aload_1
+      30: monitorexit
+      31: aload_2
+      32: athrow
+      33: return
+    Exception table:
+       from    to  target type
+          11    25    28   any
+          28    31    28   any
+
+  public abstract androidx.media3.session.MediaSession onGetSession(androidx.media3.session.MediaSession$ControllerInfo);
+
+  public final void addSession(androidx.media3.session.MediaSession);
+    Code:
+       0: aload_1
+       1: ldc           #58                 // String session must not be null
+       3: invokestatic  #60                 // Method androidx/media3/common/util/Assertions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+       6: pop
+       7: aload_1
+       8: invokevirtual #66                 // Method androidx/media3/session/MediaSession.isReleased:()Z
+      11: ifne          18
+      14: iconst_1
+      15: goto          19
+      18: iconst_0
+      19: ldc           #72                 // String session is already released
+      21: invokestatic  #74                 // Method androidx/media3/common/util/Assertions.checkArgument:(ZLjava/lang/Object;)V
+      24: aload_0
+      25: getfield      #16                 // Field lock:Ljava/lang/Object;
+      28: dup
+      29: astore_3
+      30: monitorenter
+      31: aload_0
+      32: getfield      #38                 // Field sessions:Ljava/util/Map;
+      35: aload_1
+      36: invokevirtual #78                 // Method androidx/media3/session/MediaSession.getId:()Ljava/lang/String;
+      39: invokeinterface #82,  2           // InterfaceMethod java/util/Map.get:(Ljava/lang/Object;)Ljava/lang/Object;
+      44: checkcast     #67                 // class androidx/media3/session/MediaSession
+      47: astore_2
+      48: aload_2
+      49: ifnull        57
+      52: aload_2
+      53: aload_1
+      54: if_acmpne     61
+      57: iconst_1
+      58: goto          62
+      61: iconst_0
+      62: ldc           #88                 // String Session ID should be unique
+      64: invokestatic  #74                 // Method androidx/media3/common/util/Assertions.checkArgument:(ZLjava/lang/Object;)V
+      67: aload_0
+      68: getfield      #38                 // Field sessions:Ljava/util/Map;
+      71: aload_1
+      72: invokevirtual #78                 // Method androidx/media3/session/MediaSession.getId:()Ljava/lang/String;
+      75: aload_1
+      76: invokeinterface #90,  3           // InterfaceMethod java/util/Map.put:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+      81: pop
+      82: aload_3
+      83: monitorexit
+      84: goto          94
+      87: astore        4
+      89: aload_3
+      90: monitorexit
+      91: aload         4
+      93: athrow
+      94: aload_2
+      95: ifnonnull     119
+      98: aload_0
+      99: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+     102: astore_3
+     103: aload_0
+     104: getfield      #31                 // Field mainHandler:Landroid/os/Handler;
+     107: aload_0
+     108: aload_3
+     109: aload_1
+     110: invokedynamic #93,  0             // InvokeDynamic #0:run:(Landroidx/media3/session/MediaSessionService;Landroidx/media3/session/MediaNotificationManager;Landroidx/media3/session/MediaSession;)Ljava/lang/Runnable;
+     115: invokestatic  #97                 // Method androidx/media3/common/util/Util.postOrRun:(Landroid/os/Handler;Ljava/lang/Runnable;)Z
+     118: pop
+     119: return
+    Exception table:
+       from    to  target type
+          31    84    87   any
+          87    91    87   any
+
+  public final void removeSession(androidx.media3.session.MediaSession);
+    Code:
+       0: aload_1
+       1: ldc           #58                 // String session must not be null
+       3: invokestatic  #60                 // Method androidx/media3/common/util/Assertions.checkNotNull:(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+       6: pop
+       7: aload_0
+       8: getfield      #16                 // Field lock:Ljava/lang/Object;
+      11: dup
+      12: astore_2
+      13: monitorenter
+      14: aload_0
+      15: getfield      #38                 // Field sessions:Ljava/util/Map;
+      18: aload_1
+      19: invokevirtual #78                 // Method androidx/media3/session/MediaSession.getId:()Ljava/lang/String;
+      22: invokeinterface #103,  2          // InterfaceMethod java/util/Map.containsKey:(Ljava/lang/Object;)Z
+      27: ldc           #107                // String session not found
+      29: invokestatic  #74                 // Method androidx/media3/common/util/Assertions.checkArgument:(ZLjava/lang/Object;)V
+      32: aload_0
+      33: getfield      #38                 // Field sessions:Ljava/util/Map;
+      36: aload_1
+      37: invokevirtual #78                 // Method androidx/media3/session/MediaSession.getId:()Ljava/lang/String;
+      40: invokeinterface #109,  2          // InterfaceMethod java/util/Map.remove:(Ljava/lang/Object;)Ljava/lang/Object;
+      45: pop
+      46: aload_2
+      47: monitorexit
+      48: goto          56
+      51: astore_3
+      52: aload_2
+      53: monitorexit
+      54: aload_3
+      55: athrow
+      56: aload_0
+      57: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+      60: astore_2
+      61: aload_0
+      62: getfield      #31                 // Field mainHandler:Landroid/os/Handler;
+      65: aload_2
+      66: aload_1
+      67: invokedynamic #112,  0            // InvokeDynamic #1:run:(Landroidx/media3/session/MediaNotificationManager;Landroidx/media3/session/MediaSession;)Ljava/lang/Runnable;
+      72: invokestatic  #97                 // Method androidx/media3/common/util/Util.postOrRun:(Landroid/os/Handler;Ljava/lang/Runnable;)Z
+      75: pop
+      76: return
+    Exception table:
+       from    to  target type
+          14    48    51   any
+          51    54    51   any
+
+  public final java.util.List<androidx.media3.session.MediaSession> getSessions();
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_1
+       6: monitorenter
+       7: new           #115                // class java/util/ArrayList
+      10: dup
+      11: aload_0
+      12: getfield      #38                 // Field sessions:Ljava/util/Map;
+      15: invokeinterface #117,  1          // InterfaceMethod java/util/Map.values:()Ljava/util/Collection;
+      20: invokespecial #121                // Method java/util/ArrayList."<init>":(Ljava/util/Collection;)V
+      23: aload_1
+      24: monitorexit
+      25: areturn
+      26: astore_2
+      27: aload_1
+      28: monitorexit
+      29: aload_2
+      30: athrow
+    Exception table:
+       from    to  target type
+           7    25    26   any
+          26    29    26   any
+
+  public final boolean isSessionAdded(androidx.media3.session.MediaSession);
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_2
+       6: monitorenter
+       7: aload_0
+       8: getfield      #38                 // Field sessions:Ljava/util/Map;
+      11: aload_1
+      12: invokevirtual #78                 // Method androidx/media3/session/MediaSession.getId:()Ljava/lang/String;
+      15: invokeinterface #103,  2          // InterfaceMethod java/util/Map.containsKey:(Ljava/lang/Object;)Z
+      20: aload_2
+      21: monitorexit
+      22: ireturn
+      23: astore_3
+      24: aload_2
+      25: monitorexit
+      26: aload_3
+      27: athrow
+    Exception table:
+       from    to  target type
+           7    22    23   any
+          23    26    23   any
+
+  public final void setListener(androidx.media3.session.MediaSessionService$Listener);
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_2
+       6: monitorenter
+       7: aload_0
+       8: aload_1
+       9: putfield      #124                // Field listener:Landroidx/media3/session/MediaSessionService$Listener;
+      12: aload_2
+      13: monitorexit
+      14: goto          22
+      17: astore_3
+      18: aload_2
+      19: monitorexit
+      20: aload_3
+      21: athrow
+      22: return
+    Exception table:
+       from    to  target type
+           7    14    17   any
+          17    20    17   any
+
+  public final void clearListener();
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_1
+       6: monitorenter
+       7: aload_0
+       8: aconst_null
+       9: putfield      #124                // Field listener:Landroidx/media3/session/MediaSessionService$Listener;
+      12: aload_1
+      13: monitorexit
+      14: goto          22
+      17: astore_2
+      18: aload_1
+      19: monitorexit
+      20: aload_2
+      21: athrow
+      22: return
+    Exception table:
+       from    to  target type
+           7    14    17   any
+          17    20    17   any
+
+  public android.os.IBinder onBind(android.content.Intent);
+    Code:
+       0: aload_1
+       1: ifnonnull     6
+       4: aconst_null
+       5: areturn
+       6: aload_1
+       7: invokevirtual #128                // Method android/content/Intent.getAction:()Ljava/lang/String;
+      10: astore_2
+      11: aload_2
+      12: ifnonnull     17
+      15: aconst_null
+      16: areturn
+      17: aload_2
+      18: astore_3
+      19: iconst_m1
+      20: istore        4
+      22: aload_3
+      23: invokevirtual #133                // Method java/lang/String.hashCode:()I
+      26: lookupswitch  { // 2
+
+           -1351050159: 52
+
+            1665850838: 67
+               default: 79
+          }
+      52: aload_3
+      53: ldc           #139                // String androidx.media3.session.MediaSessionService
+      55: invokevirtual #141                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      58: ifeq          79
+      61: iconst_0
+      62: istore        4
+      64: goto          79
+      67: aload_3
+      68: ldc           #144                // String android.media.browse.MediaBrowserService
+      70: invokevirtual #141                // Method java/lang/String.equals:(Ljava/lang/Object;)Z
+      73: ifeq          79
+      76: iconst_1
+      77: istore        4
+      79: iload         4
+      81: lookupswitch  { // 2
+
+                     0: 108
+
+                     1: 113
+               default: 145
+          }
+     108: aload_0
+     109: invokevirtual #146                // Method getServiceBinder:()Landroid/os/IBinder;
+     112: areturn
+     113: invokestatic  #150                // Method androidx/media3/session/MediaSession$ControllerInfo.createLegacyControllerInfo:()Landroidx/media3/session/MediaSession$ControllerInfo;
+     116: astore        5
+     118: aload_0
+     119: aload         5
+     121: invokevirtual #156                // Method onGetSession:(Landroidx/media3/session/MediaSession$ControllerInfo;)Landroidx/media3/session/MediaSession;
+     124: astore        6
+     126: aload         6
+     128: ifnonnull     133
+     131: aconst_null
+     132: areturn
+     133: aload_0
+     134: aload         6
+     136: invokevirtual #160                // Method addSession:(Landroidx/media3/session/MediaSession;)V
+     139: aload         6
+     141: invokevirtual #164                // Method androidx/media3/session/MediaSession.getLegacyBrowserServiceBinder:()Landroid/os/IBinder;
+     144: areturn
+     145: aconst_null
+     146: areturn
+
+  public int onStartCommand(android.content.Intent, int, int);
+    Code:
+       0: aload_1
+       1: ifnonnull     6
+       4: iconst_1
+       5: ireturn
+       6: aload_0
+       7: invokespecial #167                // Method getActionFactory:()Landroidx/media3/session/DefaultActionFactory;
+      10: astore        4
+      12: aload_1
+      13: invokevirtual #171                // Method android/content/Intent.getData:()Landroid/net/Uri;
+      16: astore        5
+      18: aload         5
+      20: ifnull        31
+      23: aload         5
+      25: invokestatic  #175                // Method androidx/media3/session/MediaSession.getSession:(Landroid/net/Uri;)Landroidx/media3/session/MediaSession;
+      28: goto          32
+      31: aconst_null
+      32: astore        6
+      34: aload         4
+      36: aload_1
+      37: invokevirtual #179                // Method androidx/media3/session/DefaultActionFactory.isMediaAction:(Landroid/content/Intent;)Z
+      40: ifeq          101
+      43: aload         6
+      45: ifnonnull     74
+      48: invokestatic  #150                // Method androidx/media3/session/MediaSession$ControllerInfo.createLegacyControllerInfo:()Landroidx/media3/session/MediaSession$ControllerInfo;
+      51: astore        7
+      53: aload_0
+      54: aload         7
+      56: invokevirtual #156                // Method onGetSession:(Landroidx/media3/session/MediaSession$ControllerInfo;)Landroidx/media3/session/MediaSession;
+      59: astore        6
+      61: aload         6
+      63: ifnonnull     68
+      66: iconst_1
+      67: ireturn
+      68: aload_0
+      69: aload         6
+      71: invokevirtual #160                // Method addSession:(Landroidx/media3/session/MediaSession;)V
+      74: aload         6
+      76: invokevirtual #185                // Method androidx/media3/session/MediaSession.getImpl:()Landroidx/media3/session/MediaSessionImpl;
+      79: astore        7
+      81: aload         7
+      83: invokevirtual #189                // Method androidx/media3/session/MediaSessionImpl.getApplicationHandler:()Landroid/os/Handler;
+      86: aload         7
+      88: aload_1
+      89: invokedynamic #195,  0            // InvokeDynamic #2:run:(Landroidx/media3/session/MediaSessionImpl;Landroid/content/Intent;)Ljava/lang/Runnable;
+      94: invokevirtual #198                // Method android/os/Handler.post:(Ljava/lang/Runnable;)Z
+      97: pop
+      98: goto          151
+     101: aload         6
+     103: ifnull        151
+     106: aload         4
+     108: aload_1
+     109: invokevirtual #202                // Method androidx/media3/session/DefaultActionFactory.isCustomAction:(Landroid/content/Intent;)Z
+     112: ifeq          151
+     115: aload         4
+     117: aload_1
+     118: invokevirtual #205                // Method androidx/media3/session/DefaultActionFactory.getCustomAction:(Landroid/content/Intent;)Ljava/lang/String;
+     121: astore        7
+     123: aload         7
+     125: ifnonnull     130
+     128: iconst_1
+     129: ireturn
+     130: aload         4
+     132: aload_1
+     133: invokevirtual #209                // Method androidx/media3/session/DefaultActionFactory.getCustomActionExtras:(Landroid/content/Intent;)Landroid/os/Bundle;
+     136: astore        8
+     138: aload_0
+     139: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+     142: aload         6
+     144: aload         7
+     146: aload         8
+     148: invokevirtual #213                // Method androidx/media3/session/MediaNotificationManager.onCustomAction:(Landroidx/media3/session/MediaSession;Ljava/lang/String;Landroid/os/Bundle;)V
+     151: iconst_1
+     152: ireturn
+
+  private static androidx.media3.session.MediaSession$ControllerInfo createFallbackMediaButtonCaller(android.content.Intent);
+    Code:
+       0: aload_0
+       1: invokevirtual #219                // Method android/content/Intent.getComponent:()Landroid/content/ComponentName;
+       4: astore_1
+       5: aload_1
+       6: ifnull        16
+       9: aload_1
+      10: invokevirtual #223                // Method android/content/ComponentName.getPackageName:()Ljava/lang/String;
+      13: goto          18
+      16: ldc           #139                // String androidx.media3.session.MediaSessionService
+      18: astore_2
+      19: new           #151                // class androidx/media3/session/MediaSession$ControllerInfo
+      22: dup
+      23: new           #228                // class androidx/media3/session/legacy/MediaSessionManager$RemoteUserInfo
+      26: dup
+      27: aload_2
+      28: iconst_m1
+      29: iconst_m1
+      30: invokespecial #230                // Method androidx/media3/session/legacy/MediaSessionManager$RemoteUserInfo."<init>":(Ljava/lang/String;II)V
+      33: ldc           #235                // int 1004001300
+      35: bipush        6
+      37: iconst_0
+      38: aconst_null
+      39: getstatic     #238                // Field android/os/Bundle.EMPTY:Landroid/os/Bundle;
+      42: invokespecial #244                // Method androidx/media3/session/MediaSession$ControllerInfo."<init>":(Landroidx/media3/session/legacy/MediaSessionManager$RemoteUserInfo;IIZLandroidx/media3/session/MediaSession$ControllerCb;Landroid/os/Bundle;)V
+      45: areturn
+
+  public boolean isPlaybackOngoing();
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+       4: invokevirtual #247                // Method androidx/media3/session/MediaNotificationManager.isStartedInForeground:()Z
+       7: ireturn
+
+  public void pauseAllPlayersAndStopSelf();
+    Code:
+       0: aload_0
+       1: invokevirtual #250                // Method getSessions:()Ljava/util/List;
+       4: astore_1
+       5: iconst_0
+       6: istore_2
+       7: iload_2
+       8: aload_1
+       9: invokeinterface #254,  1          // InterfaceMethod java/util/List.size:()I
+      14: if_icmpge     42
+      17: aload_1
+      18: iload_2
+      19: invokeinterface #259,  2          // InterfaceMethod java/util/List.get:(I)Ljava/lang/Object;
+      24: checkcast     #67                 // class androidx/media3/session/MediaSession
+      27: invokevirtual #262                // Method androidx/media3/session/MediaSession.getPlayer:()Landroidx/media3/common/Player;
+      30: iconst_0
+      31: invokeinterface #266,  2          // InterfaceMethod androidx/media3/common/Player.setPlayWhenReady:(Z)V
+      36: iinc          2, 1
+      39: goto          7
+      42: aload_0
+      43: invokevirtual #272                // Method stopSelf:()V
+      46: return
+
+  public void onTaskRemoved(android.content.Intent);
+    Code:
+       0: aload_0
+       1: invokevirtual #275                // Method isPlaybackOngoing:()Z
+       4: ifne          11
+       7: aload_0
+       8: invokevirtual #272                // Method stopSelf:()V
+      11: return
+
+  public void onDestroy();
+    Code:
+       0: aload_0
+       1: invokespecial #278                // Method android/app/Service.onDestroy:()V
+       4: aload_0
+       5: getfield      #16                 // Field lock:Ljava/lang/Object;
+       8: dup
+       9: astore_1
+      10: monitorenter
+      11: aload_0
+      12: getfield      #54                 // Field stub:Landroidx/media3/session/MediaSessionService$MediaSessionServiceStub;
+      15: ifnull        30
+      18: aload_0
+      19: getfield      #54                 // Field stub:Landroidx/media3/session/MediaSessionService$MediaSessionServiceStub;
+      22: invokevirtual #281                // Method androidx/media3/session/MediaSessionService$MediaSessionServiceStub.release:()V
+      25: aload_0
+      26: aconst_null
+      27: putfield      #54                 // Field stub:Landroidx/media3/session/MediaSessionService$MediaSessionServiceStub;
+      30: aload_1
+      31: monitorexit
+      32: goto          40
+      35: astore_2
+      36: aload_1
+      37: monitorexit
+      38: aload_2
+      39: athrow
+      40: return
+    Exception table:
+       from    to  target type
+          11    32    35   any
+          35    38    35   any
+
+  public void onUpdateNotification(androidx.media3.session.MediaSession);
+    Code:
+       0: aload_0
+       1: iconst_1
+       2: putfield      #42                 // Field defaultMethodCalled:Z
+       5: return
+
+  public void onUpdateNotification(androidx.media3.session.MediaSession, boolean);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #284                // Method onUpdateNotification:(Landroidx/media3/session/MediaSession;)V
+       5: aload_0
+       6: getfield      #42                 // Field defaultMethodCalled:Z
+       9: ifeq          21
+      12: aload_0
+      13: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+      16: aload_1
+      17: iload_2
+      18: invokevirtual #287                // Method androidx/media3/session/MediaNotificationManager.updateNotification:(Landroidx/media3/session/MediaSession;Z)V
+      21: return
+
+  protected final void setMediaNotificationProvider(androidx.media3.session.MediaNotification$Provider);
+    Code:
+       0: aload_1
+       1: invokestatic  #291                // Method androidx/media3/common/util/Assertions.checkNotNull:(Ljava/lang/Object;)Ljava/lang/Object;
+       4: pop
+       5: aload_0
+       6: getfield      #16                 // Field lock:Ljava/lang/Object;
+       9: dup
+      10: astore_2
+      11: monitorenter
+      12: aload_0
+      13: aload_1
+      14: putfield      #293                // Field mediaNotificationProvider:Landroidx/media3/session/MediaNotification$Provider;
+      17: aload_2
+      18: monitorexit
+      19: goto          27
+      22: astore_3
+      23: aload_2
+      24: monitorexit
+      25: aload_3
+      26: athrow
+      27: return
+    Exception table:
+       from    to  target type
+          12    19    22   any
+          22    25    22   any
+
+  android.os.IBinder getServiceBinder();
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_1
+       6: monitorenter
+       7: aload_0
+       8: getfield      #54                 // Field stub:Landroidx/media3/session/MediaSessionService$MediaSessionServiceStub;
+      11: invokestatic  #297                // Method androidx/media3/common/util/Assertions.checkStateNotNull:(Ljava/lang/Object;)Ljava/lang/Object;
+      14: checkcast     #49                 // class androidx/media3/session/MediaSessionService$MediaSessionServiceStub
+      17: invokevirtual #300                // Method androidx/media3/session/MediaSessionService$MediaSessionServiceStub.asBinder:()Landroid/os/IBinder;
+      20: aload_1
+      21: monitorexit
+      22: areturn
+      23: astore_2
+      24: aload_1
+      25: monitorexit
+      26: aload_2
+      27: athrow
+    Exception table:
+       from    to  target type
+           7    22    23   any
+          23    26    23   any
+
+  boolean onUpdateNotificationInternal(androidx.media3.session.MediaSession, boolean);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+       4: aload_1
+       5: iload_2
+       6: invokevirtual #303                // Method androidx/media3/session/MediaNotificationManager.shouldRunInForeground:(Landroidx/media3/session/MediaSession;Z)Z
+       9: istore_3
+      10: aload_0
+      11: aload_1
+      12: iload_3
+      13: invokevirtual #307                // Method onUpdateNotification:(Landroidx/media3/session/MediaSession;Z)V
+      16: goto          53
+      19: astore_3
+      20: getstatic     #311                // Field androidx/media3/common/util/Util.SDK_INT:I
+      23: bipush        31
+      25: if_icmplt     51
+      28: aload_3
+      29: invokestatic  #315                // Method androidx/media3/session/MediaSessionService$Api31.instanceOfForegroundServiceStartNotAllowedException:(Ljava/lang/IllegalStateException;)Z
+      32: ifeq          51
+      35: ldc_w         #321                // String MSessionService
+      38: ldc_w         #323                // String Failed to start foreground
+      41: aload_3
+      42: invokestatic  #325                // Method androidx/media3/common/util/Log.e:(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Throwable;)V
+      45: aload_0
+      46: invokespecial #331                // Method onForegroundServiceStartNotAllowedException:()V
+      49: iconst_0
+      50: ireturn
+      51: aload_3
+      52: athrow
+      53: iconst_1
+      54: ireturn
+    Exception table:
+       from    to  target type
+           0    16    19   Class java/lang/IllegalStateException
+
+  private androidx.media3.session.MediaNotificationManager getMediaNotificationManager();
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_1
+       6: monitorenter
+       7: aload_0
+       8: getfield      #334                // Field mediaNotificationManager:Landroidx/media3/session/MediaNotificationManager;
+      11: ifnonnull     59
+      14: aload_0
+      15: getfield      #293                // Field mediaNotificationProvider:Landroidx/media3/session/MediaNotification$Provider;
+      18: ifnonnull     39
+      21: aload_0
+      22: new           #338                // class androidx/media3/session/DefaultMediaNotificationProvider$Builder
+      25: dup
+      26: aload_0
+      27: invokevirtual #340                // Method getApplicationContext:()Landroid/content/Context;
+      30: invokespecial #344                // Method androidx/media3/session/DefaultMediaNotificationProvider$Builder."<init>":(Landroid/content/Context;)V
+      33: invokevirtual #347                // Method androidx/media3/session/DefaultMediaNotificationProvider$Builder.build:()Landroidx/media3/session/DefaultMediaNotificationProvider;
+      36: putfield      #293                // Field mediaNotificationProvider:Landroidx/media3/session/MediaNotification$Provider;
+      39: aload_0
+      40: new           #214                // class androidx/media3/session/MediaNotificationManager
+      43: dup
+      44: aload_0
+      45: aload_0
+      46: getfield      #293                // Field mediaNotificationProvider:Landroidx/media3/session/MediaNotification$Provider;
+      49: aload_0
+      50: invokespecial #167                // Method getActionFactory:()Landroidx/media3/session/DefaultActionFactory;
+      53: invokespecial #351                // Method androidx/media3/session/MediaNotificationManager."<init>":(Landroidx/media3/session/MediaSessionService;Landroidx/media3/session/MediaNotification$Provider;Landroidx/media3/session/MediaNotification$ActionFactory;)V
+      56: putfield      #334                // Field mediaNotificationManager:Landroidx/media3/session/MediaNotificationManager;
+      59: aload_0
+      60: getfield      #334                // Field mediaNotificationManager:Landroidx/media3/session/MediaNotificationManager;
+      63: aload_1
+      64: monitorexit
+      65: areturn
+      66: astore_2
+      67: aload_1
+      68: monitorexit
+      69: aload_2
+      70: athrow
+    Exception table:
+       from    to  target type
+           7    65    66   any
+          66    69    66   any
+
+  private androidx.media3.session.DefaultActionFactory getActionFactory();
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_1
+       6: monitorenter
+       7: aload_0
+       8: getfield      #354                // Field actionFactory:Landroidx/media3/session/DefaultActionFactory;
+      11: ifnonnull     26
+      14: aload_0
+      15: new           #180                // class androidx/media3/session/DefaultActionFactory
+      18: dup
+      19: aload_0
+      20: invokespecial #358                // Method androidx/media3/session/DefaultActionFactory."<init>":(Landroid/app/Service;)V
+      23: putfield      #354                // Field actionFactory:Landroidx/media3/session/DefaultActionFactory;
+      26: aload_0
+      27: getfield      #354                // Field actionFactory:Landroidx/media3/session/DefaultActionFactory;
+      30: aload_1
+      31: monitorexit
+      32: areturn
+      33: astore_2
+      34: aload_1
+      35: monitorexit
+      36: aload_2
+      37: athrow
+    Exception table:
+       from    to  target type
+           7    32    33   any
+          33    36    33   any
+
+  private androidx.media3.session.MediaSessionService$Listener getListener();
+    Code:
+       0: aload_0
+       1: getfield      #16                 // Field lock:Ljava/lang/Object;
+       4: dup
+       5: astore_1
+       6: monitorenter
+       7: aload_0
+       8: getfield      #124                // Field listener:Landroidx/media3/session/MediaSessionService$Listener;
+      11: aload_1
+      12: monitorexit
+      13: areturn
+      14: astore_2
+      15: aload_1
+      16: monitorexit
+      17: aload_2
+      18: athrow
+    Exception table:
+       from    to  target type
+           7    13    14   any
+          14    17    14   any
+
+  private void onForegroundServiceStartNotAllowedException();
+    Code:
+       0: aload_0
+       1: getfield      #31                 // Field mainHandler:Landroid/os/Handler;
+       4: aload_0
+       5: invokedynamic #361,  0            // InvokeDynamic #3:run:(Landroidx/media3/session/MediaSessionService;)Ljava/lang/Runnable;
+      10: invokevirtual #198                // Method android/os/Handler.post:(Ljava/lang/Runnable;)Z
+      13: pop
+      14: return
+
+  private void lambda$onForegroundServiceStartNotAllowedException$3();
+    Code:
+       0: aload_0
+       1: invokespecial #364                // Method getListener:()Landroidx/media3/session/MediaSessionService$Listener;
+       4: astore_1
+       5: aload_1
+       6: ifnull        15
+       9: aload_1
+      10: invokeinterface #368,  1          // InterfaceMethod androidx/media3/session/MediaSessionService$Listener.onForegroundServiceStartNotAllowedException:()V
+      15: return
+
+  private static void lambda$onStartCommand$2(androidx.media3.session.MediaSessionImpl, android.content.Intent);
+    Code:
+       0: aload_0
+       1: invokevirtual #371                // Method androidx/media3/session/MediaSessionImpl.getMediaNotificationControllerInfo:()Landroidx/media3/session/MediaSession$ControllerInfo;
+       4: astore_2
+       5: aload_2
+       6: ifnonnull     14
+       9: aload_1
+      10: invokestatic  #374                // Method createFallbackMediaButtonCaller:(Landroid/content/Intent;)Landroidx/media3/session/MediaSession$ControllerInfo;
+      13: astore_2
+      14: aload_0
+      15: aload_2
+      16: aload_1
+      17: invokevirtual #378                // Method androidx/media3/session/MediaSessionImpl.onMediaButtonEvent:(Landroidx/media3/session/MediaSession$ControllerInfo;Landroid/content/Intent;)Z
+      20: ifne          32
+      23: ldc_w         #321                // String MSessionService
+      26: ldc_w         #382                // String Ignored unrecognized media button intent.
+      29: invokestatic  #384                // Method androidx/media3/common/util/Log.d:(Ljava/lang/String;Ljava/lang/String;)V
+      32: return
+
+  private static void lambda$removeSession$1(androidx.media3.session.MediaNotificationManager, androidx.media3.session.MediaSession);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokevirtual #388                // Method androidx/media3/session/MediaNotificationManager.removeSession:(Landroidx/media3/session/MediaSession;)V
+       5: aload_1
+       6: invokevirtual #391                // Method androidx/media3/session/MediaSession.clearListener:()V
+       9: return
+
+  private void lambda$addSession$0(androidx.media3.session.MediaNotificationManager, androidx.media3.session.MediaSession);
+    Code:
+       0: aload_1
+       1: aload_2
+       2: invokevirtual #394                // Method androidx/media3/session/MediaNotificationManager.addSession:(Landroidx/media3/session/MediaSession;)V
+       5: aload_2
+       6: new           #395                // class androidx/media3/session/MediaSessionService$MediaSessionListener
+       9: dup
+      10: aload_0
+      11: aconst_null
+      12: invokespecial #397                // Method androidx/media3/session/MediaSessionService$MediaSessionListener."<init>":(Landroidx/media3/session/MediaSessionService;Landroidx/media3/session/MediaSessionService$1;)V
+      15: invokevirtual #400                // Method androidx/media3/session/MediaSession.setListener:(Landroidx/media3/session/MediaSession$Listener;)V
+      18: return
+
+  static androidx.media3.session.MediaNotificationManager access$000(androidx.media3.session.MediaSessionService);
+    Code:
+       0: aload_0
+       1: invokespecial #1                  // Method getMediaNotificationManager:()Landroidx/media3/session/MediaNotificationManager;
+       4: areturn
+}

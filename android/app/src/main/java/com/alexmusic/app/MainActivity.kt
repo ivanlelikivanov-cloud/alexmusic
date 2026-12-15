@@ -10,6 +10,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
@@ -58,6 +60,14 @@ class MainActivity : ComponentActivity() {
                             dismissedVersion = info.version
                             updateInfo.value = null
                         }
+                    )
+                }
+                downloadProgress.value?.let { p ->
+                    AlertDialog(
+                        onDismissRequest = { },
+                        title = { Text("Загрузка обновления") },
+                        text = { Text("${(p * 100).toInt()}%") },
+                        confirmButton = { }
                     )
                 }
             }

@@ -29,17 +29,20 @@ import java.util.concurrent.TimeUnit
 data class UpdateInfo(
     val version: String,
     val apkUrl: String,
-    val notes: String
+    val notes: String,
+    /** Обычная ссылка на файл — работает, если репозиторий публичный. */
+    val apkFallbackUrl: String = ""
 )
 
 /**
- * Онлайн-обновление через GitHub Releases ПРИВАТНОГО репозитория.
+ * Онлайн-обновление через GitHub Releases.
  *
- * Схема (как в Кинолёхе):
- *  - релиз читаем через api.github.com с токеном (вшит в BuildConfig.UPDATE_TOKEN);
- *  - APK качаем по API-адресу ассета с Accept: application/octet-stream (для приватного
- *    репо browser_download_url без заголовков отдаёт 404);
- *  - ставим через PackageInstaller, своя подпись не меняется — ставится поверх.
+ * Работает в двух режимах:
+ *  - репозиторий публичный: релиз и APK доступны анонимно (токен не нужен);
+ *  - репозиторий приватный: запросы идут с токеном только на api.github.com,
+ *    а APK качается по API-адресу ассета (Accept: application/octet-stream).
+ *
+ * Установка — через PackageInstaller, ставится поверх, подпись не меняется.
  */
 object UpdateManager {
     private const val TAG = "AlexMusicUpdate"
@@ -50,25 +53,31 @@ object UpdateManager {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .followRedirects(true)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            // Токен — только для api.github.com. Хранилище файлов после редиректа
+            // (objects.githubusercontent.com) токен не принимает и отвечает 400.
+            val outgoing = if (
+                request.url.host == "api.github.com" && BuildConfig.UPDATE_TOKEN.isNotBlank()
+            ) {
+                request.newBuilder()
+                    .header("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
+                    .build()
+            } else {
+                request
+            }
+            chain.proceed(outgoing)
+        }
         .build()
 
     private val json = Json { ignoreUnknownKeys = true }
-
-    /** Токен нужен только для api.github.com: хранилище файлов после редиректа его не принимает. */
-    private fun Request.Builder.authorized(): Request.Builder {
-        header("User-Agent", "AlexMusic")
-        if (BuildConfig.UPDATE_TOKEN.isNotBlank()) {
-            header("Authorization", "Bearer ${BuildConfig.UPDATE_TOKEN}")
-        }
-        return this
-    }
 
     suspend fun fetchLatest(): UpdateInfo? = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url(API)
                 .header("Accept", "application/vnd.github+json")
-                .authorized()
+                .header("User-Agent", "AlexMusic")
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
@@ -84,13 +93,17 @@ object UpdateManager {
                     ?.mapNotNull { it as? JsonObject }
                     ?.firstOrNull {
                         it["name"]?.jsonPrimitive?.content?.endsWith(".apk", true) == true
-                    }
-                // Для приватного репозитория рабочий адрес — API-ассет.
-                val apkUrl = asset?.get("url")?.jsonPrimitive?.content
-                    ?: asset?.get("browser_download_url")?.jsonPrimitive?.content
-                    ?: return@withContext null
+                    } ?: return@withContext null
+                val assetApi = asset["url"]?.jsonPrimitive?.content
+                val browserUrl = asset["browser_download_url"]?.jsonPrimitive?.content
+                val apkUrl = assetApi ?: browserUrl ?: return@withContext null
                 if (!isNewer(tag, BuildConfig.VERSION_NAME)) return@withContext null
-                UpdateInfo(tag, apkUrl, notes.trim().take(600))
+                UpdateInfo(
+                    version = tag,
+                    apkUrl = apkUrl,
+                    notes = notes.trim().take(600),
+                    apkFallbackUrl = browserUrl.orEmpty()
+                )
             }
         } catch (e: Exception) {
             Log.w(TAG, "latest failed: $e")
@@ -154,18 +167,33 @@ object UpdateManager {
             dir.listFiles()?.forEach { it.delete() }
         }
         val file = File(dir, "alexmusic-${info.version}.apk")
+
+        // Сначала API-ассет (нужен для приватного репо), затем обычная ссылка
+        // (если репозиторий публичный или токен истёк).
+        val urls = listOf(info.apkUrl, info.apkFallbackUrl)
+            .filter { it.isNotBlank() }
+            .distinct()
+        for (url in urls) {
+            if (fetchTo(url, file, onProgress)) return@withContext file
+        }
+        Log.w(TAG, "download failed for ${info.version}")
+        file.delete()
+        null
+    }
+
+    private fun fetchTo(url: String, file: File, onProgress: (Float) -> Unit): Boolean {
         try {
             val request = Request.Builder()
-                .url(info.apkUrl)
+                .url(url)
                 .header("Accept", "application/octet-stream")
-                .authorized()
+                .header("User-Agent", "AlexMusic")
                 .build()
             client.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    Log.w(TAG, "apk: HTTP ${response.code} ${info.apkUrl}")
-                    return@withContext null
+                    Log.w(TAG, "apk: HTTP ${response.code} $url")
+                    return false
                 }
-                val body = response.body ?: return@withContext null
+                val body = response.body ?: return false
                 val total = body.contentLength()
                 body.byteStream().use { input ->
                     file.outputStream().use { out ->
@@ -188,14 +216,14 @@ object UpdateManager {
             if (file.length() < 1024) {
                 Log.w(TAG, "apk too small: ${file.length()}")
                 file.delete()
-                return@withContext null
+                return false
             }
             onProgress(1f)
-            file
+            return true
         } catch (e: Exception) {
-            Log.w(TAG, "download failed: $e")
+            Log.w(TAG, "download failed ($url): $e")
             file.delete()
-            null
+            return false
         }
     }
 
